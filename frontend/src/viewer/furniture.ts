@@ -11,7 +11,7 @@ import { fitParts } from "../pack-scale.ts";
 import { hasLiveParts, liveKey, type PartBind } from "../live-parts.ts";
 import { binColors, binShape, householdCountry, mailboxShape, type BinShape, type MailboxShape } from "../household.ts";
 import type { Floor } from "../model.ts";
-import { ALWAYS, DEG, EDGE_TOP, GeoBuffer, LineBuffer, pushLoft, pushLyingCyl, pushPrism, shade } from "./geo.ts";
+import { ALWAYS, DEG, EDGE_TOP, GeoBuffer, LineBuffer, pushLoft, pushLyingCyl, pushPrism, pushSlab, shade } from "./geo.ts";
 import { hexColor, naturalPalette, palette } from "./palette.ts";
 import { finishTargetOf, finishTargets } from "../finishes.ts";
 
@@ -42,6 +42,37 @@ const BASE = palette({
  * homely styles only (the neon looks colour every item themselves).
  */
 let finish: Partial<Record<keyof typeof BASE, number>> | null = null;
+/**
+ * The same finish in a neon look, only for the parts in a colour of their own that follow it (a gaming chair's red
+ * cover) – while farFinish is on, see setFarFinish.
+ */
+let ownFinish: Partial<Record<keyof typeof BASE, number>> | null = null;
+let farFinish = false;
+
+/**
+ * A zoom style builds the house twice and blends from the neon build (far) to the homely one (near). A part in a
+ * colour of its own that follows a finish kept its stock colour in the neon build (a gaming chair's bright red cover)
+ * and only reached the chosen colour (black) right at the end of the blend, long after the rest of the furniture
+ * looked homely (#1250). While on, the neon build gives such parts the placed item's finish as well; plain neon
+ * (no zoom style) keeps their own colour.
+ */
+export function setFarFinish(on: boolean): void {
+  farFinish = on;
+}
+
+/** Builds with the placed item's finish in place (and the neon one of its own-colour parts under a zoom style). */
+function withFinish<T>(f: Pick<Furniture, "finish">, build: () => T): T {
+  const before = finish;
+  const beforeOwn = ownFinish;
+  finish = finishColors(f);
+  ownFinish = farFinish && !finish ? finishColors(f, true) : null;
+  try {
+    return build();
+  } finally {
+    finish = before;
+    ownFinish = beforeOwn;
+  }
+}
 const C = new Proxy(BASE, { get: (t, k) => (finish && typeof k === "string" && k in finish ? finish[k as keyof typeof BASE] : Reflect.get(t, k)) }) as typeof BASE;
 
 /**
@@ -49,8 +80,8 @@ const C = new Proxy(BASE, { get: (t, k) => (finish && typeof k === "string" && k
  * and carcass (#1177): "front" parts take the front finish, "white" parts the carcass finish or, without one, the
  * front finish as before.
  */
-function finishColors(f: Pick<Furniture, "finish">): Partial<Record<keyof typeof BASE, number>> | null {
-  if (!f.finish || !naturalPalette()) return null;
+function finishColors(f: Pick<Furniture, "finish">, always = false): Partial<Record<keyof typeof BASE, number>> | null {
+  if (!f.finish || (!always && !naturalPalette())) return null;
   const out: Partial<Record<keyof typeof BASE, number>> = {};
   const t = finishTargets(f);
   const wood = finishSafe(hexColor(t.wood));
@@ -77,6 +108,13 @@ export function finishSafe(hex: number | null): number | null {
   if (!(c.b > c.r * 2 && c.b > c.g * 1.5) || c.b >= 0.5) return hex;
   return new Color(c.r, Math.min(1, (c.b / 1.5) * 1.02), c.b).getHex();
 }
+
+/**
+ * The smallest width or depth a model is drawn at. It used to be 5 cm, so a socket (1.4 cm deep), a switch (1.2 cm)
+ * or a sensor made thinner by hand stood far out of the wall, while the plan and the selection showed them thin
+ * (#1236). Only a size of zero needs catching, the same floor the height has.
+ */
+export const MIN_SIZE = 0.005;
 
 const EDGE_FURN = shade(0x5b7cff, 0.3);
 const EDGE_FAINT = shade(0x5b7cff, 0.17);
@@ -136,6 +174,27 @@ class Builder {
         this.line(lo[i], hi[i], y0, y1, edges);
       }
     }
+  }
+
+  /** A prism from one face (local x, y, z points) pushed along `dir`; `edges` outlines it (no bottom outline when pushed up). */
+  slab(face: [number, number, number][], dir: [number, number, number], side: number, top = side, edges: Color | null = null): void {
+    const o = this.tf(0, 0);
+    const e = this.tf(dir[0], dir[2]);
+    const d: [number, number, number] = [e[0] - o[0], dir[1], e[1] - o[1]];
+    const f = face.map(([x, y, z]): [number, number, number] => {
+      const p = this.tf(x, z);
+      return [p[0], y, p[1]];
+    });
+    pushSlab(this.buf, f, d, side, top);
+    if (!edges) return;
+    const up = Math.abs(d[0]) + Math.abs(d[2]) < 1e-6;
+    const far = (a: number[]) => [a[0] + d[0], a[1] + d[1], a[2] + d[2]];
+    f.forEach((a, i) => {
+      const b = f[(i + 1) % f.length];
+      if (!up) this.lines.seg(a, b, edges, ALWAYS);
+      this.lines.seg(far(a), far(b), edges, ALWAYS);
+      this.lines.seg(a, far(a), edges, ALWAYS);
+    });
   }
 
   /** Box with bevelled top and bottom edges (cushions, mattresses, arm rests). */
@@ -1988,8 +2047,8 @@ export function screenRect(f: Furniture, floor?: Floor): { x0: number; x1: numbe
 }
 
 function screenRectUnmirrored(f: Furniture, floor?: Floor): { x0: number; x1: number; y0: number; y1: number; z: number } | null {
-  const w = Math.max(0.05, f.w);
-  const d = Math.max(0.05, f.d);
+  const w = Math.max(MIN_SIZE, f.w);
+  const d = Math.max(MIN_SIZE, f.d);
   const h = Math.max(0.005, f.h);
   const part = packScreen(f.type);
   if (part) {
@@ -2156,13 +2215,7 @@ function pushUpright(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Fu
 }
 
 function buildFurniture(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Furniture, base: number, still = false): void {
-  const before = finish;
-  finish = finishColors(f);
-  try {
-    buildModel(buf, lines, shadow, f, base, still);
-  } finally {
-    finish = before;
-  }
+  withFinish(f, () => buildModel(buf, lines, shadow, f, base, still));
 }
 
 function buildModel(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Furniture, base: number, still = false): void {
@@ -2173,8 +2226,8 @@ function buildModel(buf: GeoBuffer, lines: LineBuffer, shadow: GeoBuffer, f: Fur
   const mx = f.mirror ? -1 : 1;
   const tf: Tf = (x, z) => [f.x + mx * x * c - z * s, f.z + mx * x * s + z * c];
   const b = new Builder(buf, lines, tf);
-  const w = Math.max(0.05, f.w);
-  const d = Math.max(0.05, f.d);
+  const w = Math.max(MIN_SIZE, f.w);
+  const d = Math.max(MIN_SIZE, f.d);
   const h = Math.max(0.005, f.h);
   switch (f.type) {
     case "sofa":
@@ -2523,13 +2576,15 @@ function packModel(
     // a part in a colour of its own that follows a finish (a gaming chair's red cover, a table's oak top, #1175) takes
     // the placed item's colour for that finish; without one it keeps its own
     const own = p.finish ? finishTargetOf(p.finish) : null;
-    const ownSide = own ? finish?.[own] : undefined;
+    // under a zoom style the neon build takes the finish here as well (#1250)
+    const fin = finish ?? (p.color?.startsWith("#") ? ownFinish : null);
+    const ownSide = own ? fin?.[own] : undefined;
     const side = lit ? glow : (ownSide ?? packColor(p.color, false) ?? C.body);
     // a worktop (a wood part with the packs' dark worktop colour on top) takes a wood finish on its top as well, not
     // only on its front edge (#1143); without a finish it keeps its own top
     const finishedTop = ownSide !== undefined || (p.top === WORKTOP_TOP && finish?.[`${p.color}Top` as keyof typeof BASE] !== undefined);
     // without a top colour, the top is the role's top shade or a little lighter
-    const top = lit ? glow : ownSide !== undefined ? (finish?.[`${own}Top` as keyof typeof BASE] ?? ownSide) : ((finishedTop ? null : packColor(p.top, false)) ?? packColor(p.color, true) ?? shade(side, 1.25).getHex());
+    const top = lit ? glow : ownSide !== undefined ? (fin?.[`${own}Top` as keyof typeof BASE] ?? ownSide) : ((finishedTop ? null : packColor(p.top, false)) ?? packColor(p.color, true) ?? shade(side, 1.25).getHex());
     const y0 = base + p.y * h;
     const y1 = base + Math.min(h, (p.y + p.h) * h);
     const c0 = b.colors.length;
@@ -2537,7 +2592,15 @@ function packModel(
     const edges = p.edges === "glow" ? EDGE_TOP : p.edges === "faint" ? EDGE_FAINT : p.edges ? EDGE_FURN : null;
     // a turned part draws through a builder whose coordinates turn around the part's centre
     const bb = p.rot ? b.rotated(p.x * w, p.z * d, p.rot) : b;
-    if (p.shape === "cyl" && (p.axis === "x" || p.axis === "z")) {
+    if (p.shape === "poly" && (p.pts?.length ?? 0) >= 3) {
+      // a polygon in the part's own box (fractions of it), pushed along its axis: up (a plate), across x or along z
+      const X = (a: number) => (p.x + a * p.w) * w;
+      const Z = (c: number) => (p.z + c * p.d) * d;
+      const Y = (c: number) => y0 + (c + 0.5) * (y1 - y0);
+      const ax = p.axis ?? "y";
+      const face = p.pts!.map(([a, c]): [number, number, number] => (ax === "y" ? [X(a), y0, Z(c)] : ax === "z" ? [X(a), Y(c), Z(-0.5)] : [X(-0.5), Y(c), Z(a)]));
+      bb.slab(face, ax === "y" ? [0, y1 - y0, 0] : ax === "z" ? [0, 0, p.d * d] : [p.w * w, 0, 0], side, top, edges);
+    } else if (p.shape === "cyl" && (p.axis === "x" || p.axis === "z")) {
       bb.lyingCyl(p.axis, p.x * w, p.z * d, y0, y1, p.axis === "x" ? p.w * w : p.d * d, p.axis === "x" ? p.d * d : p.w * w, side, top, 14, edges);
     } else if (p.shape === "cyl") bb.cyl(p.x * w, p.z * d, (Math.min(p.w * w, p.d * d)) / 2, y0, y1, side, top, 14, edges);
     else if (p.shape === "loft") {
@@ -2590,7 +2653,7 @@ export function pushCameraModel(buf: GeoBuffer, model: "camera_wall" | "camera_c
 export function pushPackRobot(buf: GeoBuffer, item: PackItem, w: number, d: number, h: number): { radius: number; top: number } {
   const cz = packRobotCentre(item) * d;
   const b = new Builder(buf, new LineBuffer(), (x, z) => [x, z - cz]);
-  packModel(b, item, Math.max(0.05, w), Math.max(0.05, d), Math.max(0.005, h), 0, null, packRobotPart);
+  packModel(b, item, Math.max(MIN_SIZE, w), Math.max(MIN_SIZE, d), Math.max(0.005, h), 0, null, packRobotPart);
   let radius = 0;
   let top = 0;
   for (const p of fitParts(item, w, d, h)) {
@@ -2609,7 +2672,7 @@ export function pushPackGlow(buf: GeoBuffer, item: PackItem, f: Pick<Furniture, 
   const s = Math.sin(a);
   const mx = f.mirror ? -1 : 1;
   const tf: Tf = (x, z) => [f.x + mx * x * c - z * s, f.z + mx * x * s + z * c];
-  packModel(new Builder(buf, new LineBuffer(), tf), item, Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h), base, color, pick);
+  packModel(new Builder(buf, new LineBuffer(), tf), item, Math.max(MIN_SIZE, f.w), Math.max(MIN_SIZE, f.d), Math.max(0.005, f.h), base, color, pick);
 }
 
 /**
@@ -2624,7 +2687,7 @@ export function pushPackMotion(buf: GeoBuffer, item: PackItem, kind: PackMotion,
   const s = Math.sin(a);
   const mx = f.mirror ? -1 : 1;
   const tf: Tf = (x, z) => [f.x + mx * x * c - z * s, f.z + mx * x * s + z * c];
-  packModel(new Builder(buf, new LineBuffer(), tf), { ...item, parts }, Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h), base, null);
+  packModel(new Builder(buf, new LineBuffer(), tf), { ...item, parts }, Math.max(MIN_SIZE, f.w), Math.max(MIN_SIZE, f.d), Math.max(0.005, f.h), base, null);
 }
 
 /** The moving parts of such an item where they are at `open` (in the item's fractions of its size). */
@@ -2656,8 +2719,8 @@ export function packMotionParts(item: PackItem, kind: PackMotion, open: number, 
  * height y. Null for an item without glowing parts.
  */
 export function packGlowCentre(item: PackItem, f: Pick<Furniture, "x" | "z" | "rotation" | "w" | "d" | "h" | "mirror">, base: number): [number, number, number] | null {
-  const w = Math.max(0.05, f.w);
-  const d = Math.max(0.05, f.d);
+  const w = Math.max(MIN_SIZE, f.w);
+  const d = Math.max(MIN_SIZE, f.d);
   const h = Math.max(0.005, f.h);
   let weight = 0;
   let sx = 0;
@@ -2692,8 +2755,8 @@ export function packGlowCentre(item: PackItem, f: Pick<Furniture, "x" | "z" | "r
  * built from several pieces) count as one.
  */
 export function packGlowCentres(item: PackItem, f: Pick<Furniture, "x" | "z" | "rotation" | "w" | "d" | "h" | "mirror">, base: number): [number, number, number][] {
-  const w = Math.max(0.05, f.w);
-  const d = Math.max(0.05, f.d);
+  const w = Math.max(MIN_SIZE, f.w);
+  const d = Math.max(MIN_SIZE, f.d);
   const h = Math.max(0.005, f.h);
   const pts: { x: number; y: number; z: number; r: number }[] = [];
   for (const p of fitParts(item, w, d, h)) {
@@ -2724,13 +2787,7 @@ export function pushPackLamp(buf: GeoBuffer, item: PackItem, f: Pick<Furniture, 
   // lamps have no outlines: their edges are dropped; a ceiling fan's turning blades are drawn by pushPackSpin
   const skip = !still && (packSpinAxis(item) || hasLiveParts(item)) ? (p: PackPart) => !!p.spin || !!p.bind : null;
   // the lamp's body takes the placed item's finish like any furniture (#1175); its glowing parts keep the light's colour
-  const before = finish;
-  finish = finishColors(f);
-  try {
-    packModel(new Builder(buf, new LineBuffer(), tf), item, Math.max(0.05, f.w), Math.max(0.05, f.d), Math.max(0.005, f.h), base, glow, null, skip);
-  } finally {
-    finish = before;
-  }
+  withFinish(f, () => packModel(new Builder(buf, new LineBuffer(), tf), item, Math.max(MIN_SIZE, f.w), Math.max(MIN_SIZE, f.d), Math.max(0.005, f.h), base, glow, null, skip));
 }
 
 /**
@@ -2741,8 +2798,8 @@ export function pushPackLamp(buf: GeoBuffer, item: PackItem, f: Pick<Furniture, 
  * and fronts like the rest of it; their edges go to `lines`.
  */
 export function pushPackLive(buf: GeoBuffer, item: PackItem, w: number, d: number, h: number, key: string, placed: Pick<Furniture, "finish"> = {}, lines: LineBuffer = new LineBuffer()): { pivot: [number, number, number]; bind: PartBind; depth: number; rest: number } | null {
-  const W = Math.max(0.05, w);
-  const D = Math.max(0.05, d);
+  const W = Math.max(MIN_SIZE, w);
+  const D = Math.max(MIN_SIZE, d);
   const H = Math.max(0.005, h);
   const parts = fitParts(item, W, D, H).filter((p) => p.bind && liveKey(p.bind) === key);
   if (!parts.length) return null;
@@ -2764,13 +2821,7 @@ export function pushPackLive(buf: GeoBuffer, item: PackItem, w: number, d: numbe
   const lit = bind.kind === "blink" || bind.kind === "glow";
   // the edges move with the part (a neon door keeps its glowing outline); a status light has none
   const b = new Builder(buf, lit ? new LineBuffer() : lines, (x, z) => [x - pivot[0], z - pivot[2]]);
-  const before = finish;
-  finish = finishColors(placed);
-  try {
-    packModel(b, { ...item, size: [W, D, H], parts: lit ? parts.map((p) => ({ ...p, glow: true })) : parts }, W, D, H, -pivot[1], lit ? 0xffffff : null);
-  } finally {
-    finish = before;
-  }
+  withFinish(placed, () => packModel(b, { ...item, size: [W, D, H], parts: lit ? parts.map((p) => ({ ...p, glow: true })) : parts }, W, D, H, -pivot[1], lit ? 0xffffff : null));
   // its own colour: what a status light or a glowing part shows while no entity is linked
   return { pivot, bind, depth: D, rest: packColor(parts[0].color, false) ?? 0xffffff };
 }
@@ -2781,8 +2832,8 @@ export function pushPackLive(buf: GeoBuffer, item: PackItem, w: number, d: numbe
  * the pivot and turns it about `axis`. Null for an item without such parts.
  */
 export function pushPackSpin(buf: GeoBuffer, item: PackItem, w: number, d: number, h: number): { pivot: [number, number, number]; axis: "y" | "z" } | null {
-  const W = Math.max(0.05, w);
-  const D = Math.max(0.05, d);
+  const W = Math.max(MIN_SIZE, w);
+  const D = Math.max(MIN_SIZE, d);
   const H = Math.max(0.005, h);
   const parts = fitParts(item, W, D, H).filter((p) => p.spin === "y" || p.spin === "z");
   if (!parts.length) return null;

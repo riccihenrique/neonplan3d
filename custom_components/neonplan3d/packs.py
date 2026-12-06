@@ -11,6 +11,7 @@ uses the same schema and canonical form.
 from __future__ import annotations
 
 import base64
+from datetime import UTC, datetime
 import hashlib
 import json
 from typing import Any
@@ -54,7 +55,7 @@ _METRES = vol.All(vol.Coerce(float), vol.Range(min=0.01, max=10))
 # and height of the item height. A cylinder's diameter is the smaller of w and d.
 PART_SCHEMA = vol.Schema(
     {
-        vol.Required("shape"): vol.In(["box", "cyl", "loft"]),
+        vol.Required("shape"): vol.In(["box", "cyl", "loft", "poly"]),
         vol.Required("x"): _FRACTION,
         vol.Required("z"): _FRACTION,
         vol.Required("w"): _SPAN,
@@ -77,8 +78,13 @@ PART_SCHEMA = vol.Schema(
         vol.Optional("tz"): _FRACTION,
         vol.Optional("tw"): _SPAN,
         vol.Optional("td"): _SPAN,
-        # cylinder axis: upright (default) or lying along x or z (wheels, rollers)
+        # cylinder axis: upright (default) or lying along x or z (wheels, rollers); a poly is pushed along it
         vol.Optional("axis"): vol.In(["x", "y", "z"]),
+        # poly (4.0.7): its outline in the part's own box, 3 to 24 points in fractions of it (a winder's wedge, a
+        # stringer's side view); an older NeonPlan draws the box
+        vol.Optional("pts"): vol.All(
+            [vol.All(vol.ExactSequence([_FRACTION, _FRACTION]), vol.Coerce(list))], vol.Length(min=3, max=24)
+        ),
         # turn of the part around its own centre (degrees around the vertical axis): spiral steps, diagonals
         vol.Optional("rot"): vol.All(vol.Coerce(float), vol.Range(min=-360, max=360)),
         # free sizes (1.23): the measures that stay when the item is resized ("w", "d", "h" or several): legs,
@@ -116,7 +122,17 @@ SYMBOL_SCHEMA = vol.Any(
         }
     ),
     vol.Schema({vol.Required("shape"): "circle", "x": _FRACTION, "z": _FRACTION, "r": _SPAN}),
-    vol.Schema({vol.Required("shape"): "line", "x1": _FRACTION, "z1": _FRACTION, "x2": _FRACTION, "z2": _FRACTION}),
+    # strong: drawn like the arrow of a built-in stair (a walking line)
+    vol.Schema(
+        {
+            vol.Required("shape"): "line",
+            "x1": _FRACTION,
+            "z1": _FRACTION,
+            "x2": _FRACTION,
+            "z2": _FRACTION,
+            vol.Optional("strong"): bool,
+        }
+    ),
 )
 
 ITEM_SCHEMA = vol.Schema(
@@ -182,6 +198,21 @@ ITEM_SCHEMA = vol.Schema(
     }
 )
 
+# Items a plan carries itself (made by a module, kept in the plan's settings and drawn like pack items on every
+# device): the same format with limits of their own - such an item may be made of more parts - and with the openings
+# it cuts into the floor above (convex polygons, metres from the item's centre) instead of its parts' footprints
+MAX_PLAN_ITEMS = 80
+_HOLE_POINT = vol.All([vol.All(vol.Coerce(float), vol.Range(min=-25, max=25))], vol.Length(min=2, max=2))
+PLAN_ITEM_SCHEMA = ITEM_SCHEMA.extend(
+    {
+        vol.Required("parts"): vol.All([PART_SCHEMA], vol.Length(min=1, max=400)),
+        vol.Optional("symbol"): vol.All([SYMBOL_SCHEMA], vol.Length(max=160)),
+        vol.Optional("holes"): vol.All([vol.All([_HOLE_POINT], vol.Length(min=3, max=16))], vol.Length(max=32)),
+        # its size is set by the module that made it: the editor does not let it be resized
+        vol.Optional("fixed_size"): bool,
+    }
+)
+
 # Pro features this version knows; a pack with a newer one needs a newer NeonPlan 3D
 KNOWN_FEATURES = [
     "camera_cockpit",
@@ -215,6 +246,18 @@ MODULE_SCHEMA = vol.Schema(
     }
 )
 
+
+def _iso_time(value: Any) -> str:
+    """An ISO 8601 date-time (the end of a trial pack); kept as written, read as UTC when it names no zone."""
+    if not isinstance(value, str) or len(value) > 40:
+        raise vol.Invalid("expected an ISO date-time")
+    try:
+        datetime.fromisoformat(value)
+    except ValueError as err:
+        raise vol.Invalid("expected an ISO date-time") from err
+    return value
+
+
 PAYLOAD_SCHEMA = vol.Schema(
     {
         vol.Required("format"): PACK_FORMAT,
@@ -237,6 +280,12 @@ PAYLOAD_SCHEMA = vol.Schema(
         vol.Required("items"): vol.All([ITEM_SCHEMA], vol.Length(min=0, max=200)),
         # a module (see MODULE_SCHEMA); such a pack usually carries no furniture
         vol.Optional("module"): MODULE_SCHEMA,
+        # a trial pack (4.1, the free trial of all extensions): not loaded after this moment and then removed; a
+        # bought pack has none (an older NeonPlan refuses such a pack as "needs update", so it never runs for ever)
+        vol.Optional("valid_until"): vol.Any(None, _iso_time),
+        # a preview (4.1, a furniture workshop kit in the trial): the module shows what it builds but keeps nothing -
+        # it learns this through its host (ModuleHost.preview in the frontend's modules.ts)
+        vol.Optional("preview"): bool,
     }
 )
 
@@ -315,11 +364,32 @@ def validate_payload(payload: Any) -> dict[str, Any]:
     return clean
 
 
-def verify_pack(text: str, keys: dict[str, str] | None = None, instance: str | None = None) -> dict[str, Any]:
+def valid_until(pack: dict[str, Any] | None) -> datetime | None:
+    """The end of a trial pack (UTC), None for a pack without one (every bought pack)."""
+    raw = (pack or {}).get("valid_until")
+    if not isinstance(raw, str):
+        return None
+    try:
+        end = datetime.fromisoformat(raw)
+    except ValueError:
+        return None
+    return end if end.tzinfo else end.replace(tzinfo=UTC)
+
+
+def expired(pack: dict[str, Any] | None, now: datetime) -> bool:
+    """Whether a trial pack's time has run out at `now` (an aware datetime); never for a pack without an end."""
+    end = valid_until(pack)
+    return end is not None and end <= now
+
+
+def verify_pack(
+    text: str, keys: dict[str, str] | None = None, instance: str | None = None, now: datetime | None = None
+) -> dict[str, Any]:
     """Parse a pack file, check its signature against the publisher keys and return its payload.
 
     A pack bound to an installation (payload "instance") is only accepted when `instance` is that
-    fingerprint; with instance=None the binding is not checked (tools)."""
+    fingerprint; with instance=None the binding is not checked (tools). With `now`, a trial pack whose
+    end (payload "valid_until") has passed is refused as well."""
     keys = PACK_PUBLIC_KEYS if keys is None else keys
     if len(text) > MAX_PACK_SIZE:
         raise PackError("too_large")
@@ -356,6 +426,8 @@ def verify_pack(text: str, keys: dict[str, str] | None = None, instance: str | N
         raise PackError("bad_signature", "the studio key signs studio furniture only")
     if instance is not None and payload["instance"] is not None and payload["instance"] != instance:
         raise PackError("wrong_instance", "the pack is bound to another installation")
+    if now is not None and expired(payload, now):
+        raise PackError("expired", "the trial of this pack has ended")
     return payload
 
 

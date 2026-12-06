@@ -5,7 +5,7 @@ import { mountBase, packItem, setPacks, type FurniturePack } from "../packs.ts";
 import { liveKey } from "../live-parts.ts";
 import { newFloor } from "../model.ts";
 import { Color } from "three";
-import { finishSafe, hasFixedColors, packGlowCentre, packMotionParts, pushFurniture, pushPackLamp, pushPackLive, pushPackSpin, screenPictureSize, setLightLook } from "./furniture.ts";
+import { finishSafe, hasFixedColors, packGlowCentre, packMotionParts, pushFurniture, pushPackLamp, pushPackLive, pushPackSpin, screenPictureSize, setFarFinish, setLightLook } from "./furniture.ts";
 import { packMotion, type PackItem } from "../packs.ts";
 import { GeoBuffer, LineBuffer } from "./geo.ts";
 
@@ -583,6 +583,38 @@ test("a part in a colour of its own keeps it until the item gets the finish it f
   }
 });
 
+test("under a zoom style the neon build gives an own-colour part its finish, so it blends with the rest (#1250)", () => {
+  const parts = [
+    { shape: "box", x: 0, z: 0, w: 1, d: 1, y: 0, h: 0.4, color: "fabric" },
+    { shape: "box", x: 0, z: 0, w: 0.8, d: 0.8, y: 0.4, h: 0.1, color: "#8a1f2e", top: "#a8283a", finish: "fabric" },
+  ] as PackItem["parts"];
+  setPacks([{ id: "t.gc", name: "Chairs", publisher: "t", licensee: null, items: [{ id: "gaming", name: { en: "Gaming" }, size: [0.7, 0.7, 1], parts }] }]);
+  const draw = (finish: Furniture["finish"]) => {
+    const buf = new GeoBuffer();
+    pushFurniture(buf, new LineBuffer(), new GeoBuffer(), { id: "c", type: "pack:t.gc:gaming", x: 0, z: 0, rotation: 0, w: 0.7, d: 0.7, h: 1, variant: null, finish } as Furniture);
+    return buf.c;
+  };
+  // the cover after the frame (a box on the floor has no bottom face: 10 triangles)
+  const cover = (c: number[]) => c.slice(10 * 9);
+  const red = (c: number[]) => cover(c).every((v, i, a) => i % 3 !== 0 || v > a[i + 2] * 3);
+  try {
+    const plain = draw({ fabric: "#111111" });
+    // plain neon keeps the stock red, finish or not
+    assert.equal(red(plain), true);
+    setFarFinish(true);
+    const far = draw({ fabric: "#111111" });
+    // the far build of a zoom style: the chosen black, not the red
+    assert.equal(red(far), false);
+    assert.ok(Math.max(...cover(far)) < 0.1);
+    // the frame (a palette role) keeps its neon colour, and without a finish the cover stays red
+    assert.deepEqual(far.slice(0, 10 * 9), plain.slice(0, 10 * 9));
+    assert.equal(red(draw(null)), true);
+  } finally {
+    setFarFinish(false);
+    setPacks([]);
+  }
+});
+
 test("a pack lamp's body takes the finish, its glowing parts keep the light (#1175)", async () => {
   const { setNaturalPalette } = await import("./palette.ts");
   const item = {
@@ -654,4 +686,65 @@ test("a built-in worktop takes the wood finish, without one it stays as it was (
     setNaturalPalette(false);
   }
   assert.deepEqual(draw("worktop", { wood: "#6b4a32" }), draw("worktop", null));
+});
+
+test("a socket is drawn as thin as the plan says, not 5 cm deep (#1236)", () => {
+  const socket = (d: number): Furniture => ({ id: "s", type: "wall_socket", x: 2, z: 0, rotation: 0, w: 0.085, d, h: 0.085, mount: 1.1, variant: null }) as Furniture;
+  const depthOf = (f: Furniture) => {
+    const buf = new GeoBuffer();
+    pushFurniture(buf, new LineBuffer(), new GeoBuffer(), f);
+    const zs: number[] = [];
+    for (let i = 2; i < buf.p.length; i += 3) zs.push(buf.p[i]);
+    return Math.max(...zs) - Math.min(...zs);
+  };
+  // the plate is 1.4 cm deep; with the recess and its holes a few millimetres stand in front of it
+  const thin = depthOf(socket(0.014));
+  assert.ok(thin < 0.03, `a 1.4 cm socket may not be ${thin.toFixed(3)} m deep`);
+  // a socket made deeper by hand still gets its depth
+  assert.ok(depthOf(socket(0.2)) > 0.19);
+});
+
+test("a poly part is one closed piece, turned outwards, as big as its outline: a plate, a side view along x and along z", () => {
+  const part = (p: Partial<PackItem["parts"][number]>) => ({ x: 0, z: 0, w: 0.5, d: 0.5, y: 0, h: 0.2, color: "wood", ...p }) as PackItem["parts"][number];
+  const item = (id: string, parts: PackItem["parts"]): PackItem => ({ id, name: { en: id }, size: [2, 4, 1], parts });
+  setPacks([
+    {
+      id: "t.poly",
+      name: { en: "Poly" },
+      items: [
+        // a triangle of half the box (1 m²), 0.2 m thick
+        item("plate", [part({ shape: "poly", pts: [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]] })]),
+        // a sloped board seen from the side (0.4 m² over 1 m × 0.8 m), 0.4 m thick
+        item("side", [part({ shape: "poly", axis: "z", w: 0.5, d: 0.1, h: 0.8, pts: [[-0.5, -0.5], [0.5, 0], [0.5, 0.5], [-0.5, 0]] })]),
+        // a square in the side view along x: 1 m × 0.5 m, 0.2 m thick
+        item("across", [part({ shape: "poly", axis: "x", w: 0.1, d: 0.25, y: 0.1, h: 0.5, pts: [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] })]),
+        item("box", [part({ shape: "box" })]),
+      ],
+    } as unknown as FurniturePack,
+  ]);
+  // the signed volume of the triangles: positive when every face looks out (the right-hand rule, as the boxes)
+  const volume = (type: string, extra: Partial<Furniture> = {}) => {
+    const buf = new GeoBuffer();
+    const lines = new LineBuffer();
+    pushFurniture(buf, lines, new GeoBuffer(), { id: "f", type, x: 1, z: 2, rotation: 0, w: 2, d: 4, h: 1, variant: null, ...extra } as Furniture);
+    let v = 0;
+    for (let i = 0; i < buf.p.length; i += 9) {
+      const [ax, ay, az, bx, by, bz, cx, cy, cz] = buf.p.slice(i, i + 9);
+      v += (ax * (by * cz - bz * cy) - ay * (bx * cz - bz * cx) + az * (bx * cy - by * cx)) / 6;
+    }
+    return { v, lines: lines.p.length / 6 };
+  };
+  const sign = Math.sign(volume("pack:t.poly:box").v);
+  assert.equal(sign, 1);
+  for (const extra of [{}, { rotation: 90 }, { mirror: true }, { rotation: 33, mirror: true }] as Partial<Furniture>[]) {
+    const tag = JSON.stringify(extra);
+    assert.ok(Math.abs(volume("pack:t.poly:plate", extra).v - 0.2) < 1e-6, `plate ${tag}`);
+    assert.ok(Math.abs(volume("pack:t.poly:side", extra).v - 0.16) < 1e-6, `side ${tag}`);
+    assert.ok(Math.abs(volume("pack:t.poly:across", extra).v - 0.1) < 1e-6, `across ${tag}`);
+  }
+  // no outline unless asked; with one: a plate's top and its upright edges, a side view's both faces and their links
+  assert.equal(volume("pack:t.poly:plate").lines, 0);
+  setPacks([{ id: "t.e", name: { en: "E" }, items: [item("plate", [part({ shape: "poly", edges: true, pts: [[-0.5, -0.5], [0.5, -0.5], [-0.5, 0.5]] })]), item("side", [part({ shape: "poly", axis: "z", edges: true, pts: [[-0.5, -0.5], [0.5, -0.5], [0.5, 0.5], [-0.5, 0.5]] })])] } as unknown as FurniturePack]);
+  assert.equal(volume("pack:t.e:plate").lines, 6);
+  assert.equal(volume("pack:t.e:side").lines, 12);
 });

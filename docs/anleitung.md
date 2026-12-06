@@ -187,22 +187,28 @@ Wände entstehen automatisch: Jede gemeinsame Kante zweier Räume wird eine Inne
 
 ### 4.5 Das ⚙ Einstellungen-Menü
 
-Alles, was zum ganzen Plan gehört und nicht zu einer Etage, einem Raum oder einem Möbel, steht in einem Menü: **⚙ Einstellungen ▾** rechts in der Werkzeugleiste (auf schmalen Bildschirmen nur das Zahnrad). Jeder Punkt öffnet ein Fenster über dem Plan, auch während etwas ausgewählt ist; **✕** oder **Esc** schließt es. Die Seitenleiste ohne Auswahl zeigt nur noch die Räume der Etage, das Grundriss-Bild und die Hilfe.
+Alles, was zum ganzen Plan gehört und nicht zu einer Etage, einem Raum oder einem Möbel, steht an einem Ort: **⚙ Einstellungen** rechts in der Werkzeugleiste (auf schmalen Bildschirmen nur das Zahnrad). Der Knopf öffnet ein Fenster über dem Plan, auch während etwas ausgewählt ist: links die Themen in fünf Gruppen, rechts das gewählte Thema. Das Fenster öffnet dort, wo du zuletzt warst; **✕**, **Esc** oder ein Klick daneben schließt es. In einem schmalen Fenster stehen die Themen als Auswahl oben.
 
-| Menüpunkt | Inhalt |
-|---|---|
-| **🏠 Haus** | Wandstärken, Raster, Längen, Nordrichtung (die Zeilen darunter) |
-| **🌦 Wetter & Warnungen** | Wetter-Entität und -Effekte, Regenwarnung, Warnungsnamen, Stromausfall-Sensor, Sonnenflecken |
-| **🎬 Live-Regie** | siehe [6.1](#61-kamera-cockpit) |
-| **🎙 Sprachsteuerung** | siehe [5.10](#510-sprachsteuerung-neu) |
-| **⭐ Favoriten** | das Zentral-Menü der 3D-Ansicht (unten) |
-| **🎨 Stile** | Stile, eigene Stile, Tageszeiten und Fassade, siehe [5.12](#512-stile-neu-in-31) |
-| **🖼 Hintergrund** | was hinter dem 3D-Haus liegt (unten) |
-| **⛰ Gelände** | siehe [4.21](#421-keller-und-gelände) |
-| **🗺 Umgebung** | die Nachbarschaft aus der Karte, siehe [4.26](#426-die-umgebung-aus-der-karte-neu) |
-| **💾 Sicherung** | Export, Import, Wiederherstellen, siehe Kapitel 9 |
-| **🧩 Module** | die eingespielten Module (Code aus dem Shop, etwa „Das Haus antwortet“) und **Modul einspielen …** für die .fp3dpack-Datei |
-| **🖥 Karten-Vorlagen** | fertige Dashboard-Karten für die Wandtablets, siehe [8.1](#81-karten-vorlagen) |
+![Einstellungen](images/settings.jpg)
+
+| Gruppe | Thema | Inhalt |
+|---|---|---|
+| **Haus & Plan** | **Grundrisse** | mehrere Grundrisse, siehe [4.25](#425-mehrere-grundrisse-und-das-grundstück-neu-in-30) |
+| | **Haus** | Wandstärken, Raster, Längen, Nordrichtung (die Zeilen darunter) |
+| | **Gelände** | siehe [4.21](#421-keller-und-gelände) |
+| | **Umgebung** | die Nachbarschaft aus der Karte, siehe [4.26](#426-die-umgebung-aus-der-karte-neu) |
+| | **Hintergrund** | was hinter dem 3D-Haus liegt (unten) |
+| **Aussehen** | **Stile** | Stile, eigene Stile, Tageszeiten und Fassade, siehe [5.12](#512-stile-neu-in-31) |
+| | **Wetter & Warnungen** | Wetter-Entität und -Effekte, Regenwarnung, Warnungsnamen, Stromausfall-Sensor, Sonnenflecken |
+| | **Favoriten** | das Zentral-Menü der 3D-Ansicht (unten) |
+| **Bildschirme** | **Karten-Vorlagen** | fertige Dashboard-Karten für Wandtablets und Handys, siehe [8.1](#81-karten-vorlagen) |
+| | **Live-Regie** | siehe [6.1](#61-kamera-cockpit) |
+| **Erweiterungen** | **Module** | die eingespielten Module (Code aus dem Shop, etwa „Das Haus antwortet“) und **Modul einspielen …** für die .fp3dpack-Datei |
+| | **Fun-Packs** | Haustiere und die Packs der Jahreszeiten |
+| | **Sprachsteuerung** | siehe [5.10](#510-sprachsteuerung-neu) |
+| | **Ortung** | siehe [5.11](#511-ortung-neu) |
+| **System** | **Sicherung** | Export, Import, Wiederherstellen, siehe Kapitel 9 |
+| | **Hilf mit** | Diagnose-Berichte |
 
 Die **Dachform** (kein Dach, Flachdach, Satteldach, First, Neigung, Überstand) steht beim Dach-Werkzeug, siehe [4.19](#419-dach). Die **Startansicht** merkst du dir in der 3D-Ansicht: Haus drehen und zoomen, dann in den Ansicht-Einstellungen (Zahnrad oben rechts) **📌** antippen; **📌✕** setzt sie zurück. 3D-Ansicht, Karte und Kiosk öffnen das Haus dann so, und eine geöffnete Etage wird von derselben Seite gezeigt.
 
@@ -588,9 +594,10 @@ Unter **⚙ Einstellungen → 🗺 Umgebung** holt NeonPlan die Nachbarschaft de
 - Passt es nicht ganz, drehst du die Karte unter **Ausrichten** in Schritten von 90° oder 1° und schiebst sie mit den Pfeilen um 50 cm. Das Haus bleibt dabei stehen, die Karte dreht sich darum. Als dein Haus gilt danach das Haus der Karte, das unter deinem Plan liegt; hat NeonPlan ein Nachbarhaus für deins gehalten (dein Standort liegt auf keinem Haus der Karte), erscheint es wieder, sobald du die Karte davon wegschiebst. **Neu ausrichten** legt sie wieder automatisch an.
 - Die **Nachbarhäuser werfen ihre Schatten** in deinen Garten, solange **Sonnenbahn und Hausschatten** an ist (siehe 5.7), in der Ansicht **Alle Etagen** und nicht auf der Stufe **Tablet**.
 - **In 3D zeigen** blendet die Umgebung aus und ein, **Entfernen** löscht sie aus dem Plan. Raumkarten zeigen nur ihre Räume, ohne Umgebung.
-- Unter **Häuser ein- und ausblenden** zeigt eine kleine Karte dein Haus und die Häuser drumherum. Tippst du ein Haus an, wird es aus- oder wieder eingeblendet (gelb gestrichelt = ausgeblendet). Gebäude der Karte, die zum größten Teil auf dem stehen, was du selbst gezeichnet hast, blendet NeonPlan selbst aus: auf deinen Räumen (auch auf einer eigenen Etage für den Garten), unter deinen Dachabschnitten (ein Carport, ein Gartenhaus) oder auf einer Pergola – etwa eine Garage, die auf der Karte ein eigenes Gebäude ist. Seit 3.3.1 zeigt der Grundriss die Karte auf jeder Etage in Höhe des Erdgeschosses.
+- Unter **Häuser ein- und ausblenden** zeigt eine kleine Karte dein Haus und die Häuser drumherum. Tippst du ein Haus an, wird es aus- oder wieder eingeblendet (gelb gestrichelt = ausgeblendet). Gebäude der Karte, die zum größten Teil auf dem stehen, was du selbst gezeichnet hast, blendet NeonPlan selbst aus: auf deinen Räumen (auch auf einer eigenen Etage für den Garten), unter deinen Dachabschnitten (ein Carport, ein Gartenhaus) oder auf einer Pergola – etwa eine Garage, die auf der Karte ein eigenes Gebäude ist. **Reihenhaus:** Die Karte führt die ganze Reihe oft als ein einziges Gebäude; NeonPlan hält sie dann für dein Haus und blendet sie aus. Tippe sie in der kleinen Karte an – seit 4.0.2 stehen dann die Häuser der Nachbarn links und rechts neben deinem, dein eigenes bleibt frei. Seit 3.3.1 zeigt der Grundriss die Karte auf jeder Etage in Höhe des Erdgeschosses.
 - **Nachbarhäuser nur als Grundriss** zeigt die Häuser der Nachbarn flach als Umriss auf dem Boden statt als Block; sie werfen dann keine Schatten.
 - **Nachbarhäuser mit Satteldach** gibt den Häusern der Nachbarn ein einfaches Dach mit dem First entlang ihrer längeren Seite statt einer flachen Oberseite. Die Höhe aus der Karte ist dann der First. Hallen, Wohnblöcke und verwinkelte Gebäude bleiben Blöcke. Die Karte kennt nur Umriss und Höhe; wie das Dach wirklich aussieht, weiß sie nicht.
+- **Der Boden zwischen Straßen und Wiesen** (seit 4.0.2): In den wohnlichen Stilen liegt unter der ganzen Karte ein schlichter Boden, damit dort, wo die Karte keine Fläche kennt, nicht der Himmel durchscheint. Ausgespart bleibt, was dein Plan unter der Erde zeichnet – ein Pool, eine abgesenkte Einfahrt, eine ausgeschnittene Fläche, die Etagen darunter. Die Neon-Looks behalten ihr Raster.
 - **Höhe der Umgebung (m)** verschiebt die ganze Karte nach oben (+) oder unten (−) – für eine Straße, die höher oder tiefer liegt als das Erdgeschoss (Hanglage, schräge Einfahrt). Standard 0.
 
 Unten rechts in der 3D-Ansicht steht „© OpenStreetMap“: Die Kartendaten stammen von den OpenStreetMap-Mitwirkenden und stehen unter der Open Database Licence.
@@ -971,6 +978,108 @@ data:
 
 **Was gewinnt?** Die neueste Einstellung. Ein Stil per Sprache oder Aktion gilt, bis du ihn zurücksetzt, die Minuten ablaufen oder du für den Bildschirm (Gerät, Karte oder Vorlage) einen Stil neu wählst. Danach kommen die Helfer-Entität und dann der eingestellte Stil.
 
+### 5.13 Am Handy: die Handy-Ansicht (neu)
+
+NeonPlan ist für Wandtablet und PC gebaut. Am Handy will man zwei Dinge: schnell sehen, ob zu Hause alles in Ordnung ist, und mit dem Daumen in jeden Raum kommen. Dafür gibt es die Handy-Ansicht: das Haus ohne Kopfzeile und lose Knöpfe, unten eine Leiste.
+
+| Das Haus | Die Räume | „Was ist los?“ |
+| --- | --- | --- |
+| ![Handy-Ansicht](images/phone-start.jpg) | ![Räume](images/phone-rooms.jpg) | ![Was ist los?](images/phone-now.jpg) |
+
+**Einschalten:** Am Handy fragt NeonPlan einmal, ob du sie ausprobieren willst. Am PC oder Tablet schaltest du sie oben unter **⚙ → 📱 Handy-Ansicht** ein, zurück geht es mit **Mehr → Handy-Ansicht aus**. Die Wahl gilt nur für dieses Gerät.
+
+**In der Dashboard-Karte:** Mit `phone: true` läuft die Karte in der Handy-Ansicht – am besten zusammen mit `fill: true` auf einer eigenen Ansicht des Dashboards:
+
+```yaml
+type: custom:neonplan3d-card
+phone: true
+fill: true
+```
+
+**Die Leiste unten:**
+
+| Platz | Was er öffnet | Zahl daran |
+| --- | --- | --- |
+| **Jetzt** | Die Liste „Was ist los?“ | Was einen Blick braucht; der Punkt ist grün, gelb oder rot |
+| **Etage** bzw. **Räume** | Die Räume als Kacheln mit Temperatur, Lichtern, offenen Fenstern und Musik. Ein Haus mit zwei Etagen hat für jede einen Platz, sonst teilen sich alle den Platz **Räume** | Eingeschaltete Lichter |
+| **Rollläden** | Alle Rollläden nach Etage, mit **Alle auf**, **Alle zu** und ▲ ■ ▼ je Rollladen | Geschlossene Rollläden |
+| **Mehr** | Suchen, Haus-Check, Ganzes Haus, Raum einzeln, in der Integration außerdem Anzeige, Zeitreise und das Menü von Home Assistant | – |
+
+Braucht etwas einen Blick, steht es zusätzlich in einer Zeile über der Leiste („2 Fenster und Türen offen · 4 Lichter an“).
+
+**In einen Raum springen:** Ein Tipp auf eine Kachel fliegt im Haus in den Raum und öffnet sein Raumfenster ([5.4](#54-das-raumfenster)) mit Licht, Rollläden, Klima und Medien. **Ganze Etage** zeigt die Etage. Mit **Mehr → Raum einzeln** steht ein Raum, in den du springst, allein im Bild, ohne den Rest des Hauses.
+
+**Die Liste „Was ist los?“** zeigt das Dringende zuerst:
+
+| Zeile | Was sie zeigt |
+| --- | --- |
+| ⚠️ Warnungen | Rauch, Wasser, Alarm, Regen bei offenem Fenster – alles aus [5.8](#58-warnungen) |
+| 🪟 Offen | Fenster, Türen und Garagentore mit Kontakt, die offen oder gekippt sind |
+| 🔓 Nicht abgeschlossen | Türen mit Schloss, mit dem Knopf **Abschließen** |
+| 👤 Wer ist da | Die Personen aus Home Assistant: zu Hause (mit Raum, wenn NeonPlan ihn kennt) und unterwegs |
+| 🧺 Haushalt | Die Zeilen der Karte „Heute im Haushalt“: fertige Waschmaschine, Tonne, Post, Pflanzen |
+| 💡 Licht | Wie viele Lichter in welchen Räumen an sind, mit dem Knopf **Alle aus** |
+| 🚗 Auto, ⚡ Energie | Ladestand und Laden, Verbrauch, Solar, Netz und Akku (mit den passenden Erweiterungen) |
+
+Oben auf der Liste stehen die **Favoriten** des Hauses als Knöpfe. Ist nichts zu tun, steht dort **Alles in Ordnung**. Bist du selbst nicht zu Hause, rückt „Wer ist da“ direkt hinter die Warnungen. Ein Tipp auf eine Zeile schließt die Liste und zeigt die Stelle im Haus; hat eine Zeile mehrere Stellen (sechs offene Fenster), klappt sie auf, und du wählst eine.
+
+**Haus-Check:** Der Knopf unten in der Liste (auch unter **Mehr**) geht vor dem Gehen oder Schlafen alles durch, was offen oder an ist: erst die Fenster und Türen (die schließt du von Hand), dann die Schlösser, dann Raum für Raum die Lichter. Das Haus zeigt jede Stelle, darunter steht **Alle aus** bzw. **Abschließen** und **Weiter**. Ab dem ersten Raum mit Licht gibt es **Alle Lichter aus** für den Rest.
+
+**Das Raumfenster am Handy:** Es öffnet eingeklappt – Name, Temperatur und seine Knöpfe –, damit der Raum zu sehen bleibt und du seine Geräte im Haus antippen kannst. **Geräte zeigen** klappt die Liste auf, höchstens bis etwa 60 % der Höhe.
+
+**Die Leiste selbst gestalten (Dashboard-Karte):** Im Kartenformular wählst du oben **Handy** statt **Tablet oder großer Bildschirm**. Dann stehen dort die Optionen der Leiste:
+
+| Option | YAML | Bedeutung |
+| --- | --- | --- |
+| Räume / Rollläden in der Leiste, Favoriten auf der Liste | `phone_hide: [rooms, covers, favorites]` | lässt den Platz bzw. die Favoriten weg, etwa in einem Haus ohne Rollläden |
+| Raum einzeln | `phone_solo: true` | ein Raum, in den du springst, steht allein im Bild |
+| Mit der Liste öffnen | `phone_start: now` | die Karte öffnet mit „Was ist los?“ statt mit dem Haus |
+| Eigener Platz 1 und 2 | `phone_places` | bis zu zwei eigene Plätze, siehe unten |
+| Umgebung aus der Karte zeigen | `surroundings: false` | diese Karte zeichnet das Haus ohne die Umgebung (der Plan behält sie) |
+
+Ein **eigener Platz** ist eines von vier Dingen, jeweils mit eigenem Wort (`name`) und Symbol (`icon`):
+
+| `kind` | Was der Platz tut | Braucht |
+| --- | --- | --- |
+| `lights` | öffnet alle Lampen nach Etage, mit **Alle an** / **Alle aus**; am Platz steht die Zahl der Lichter, die an sind | – |
+| `climate` | öffnet alle Thermostate nach Etage | – |
+| `action` | führt eine Szene oder ein Skript aus | `entity` |
+| `link` | öffnet eine Seite eines Dashboards | `path` |
+
+```yaml
+type: custom:neonplan3d-card
+phone: true
+fill: true
+phone_hide: [covers]        # ein Haus ohne Rollläden
+phone_places:
+  - kind: lights
+  - kind: action
+    name: Gute Nacht
+    entity: script.gute_nacht
+```
+
+Die Leiste hat höchstens fünf Plätze. Wird es mehr, teilen sich zuerst zwei Etagen den Platz **Räume**, danach wandern eigene Plätze und die Rollläden unter **Mehr**. Ein Platz ohne passende Geräte bleibt weg.
+
+**Aus einer Benachrichtigung direkt an die Stelle:** Die Integration öffnet sich mit diesen Adressen am richtigen Ort:
+
+| Adresse | Öffnet |
+| --- | --- |
+| `/neonplan3d?view=now` | die Liste „Was ist los?“ |
+| `/neonplan3d?room=Bad` | den Raum (Name oder ID) |
+| `/neonplan3d?show=binary_sensor.fenster_bad` | fliegt zu diesem Gerät, Fenster oder dieser Tür |
+
+So sieht das in einer Automation für die Companion-App aus – ein Tipp auf die Meldung zeigt das Fenster im Haus:
+
+```yaml
+action: notify.mobile_app_mein_handy
+data:
+  title: Fenster offen
+  message: Das Fenster im Bad ist seit 30 Minuten offen.
+  data:
+    clickAction: /neonplan3d?show=binary_sensor.fenster_bad   # Android
+    url: /neonplan3d?show=binary_sensor.fenster_bad           # iPhone
+```
+
 ## 6. Pro-Erweiterungen
 
 Pro-Erweiterungen sind kostenpflichtige Zusatzfunktionen, einzeln im Shop erhältlich. Ohne Erweiterung zeigen die Schalter ein 🔒, und ein Hinweis führt zum Shop. Wie du sie installierst, steht in [Kapitel 7](#7-erweiterungen-shop-und-möbel-packs).
@@ -1278,6 +1387,8 @@ Die mittlere Kachelreihe zeigt die Pro-Erweiterungen. Aktive tragen ein ✓, ges
 
 **Passt zu deinem Zuhause** (neu in 3.4): Erweiterungen, die zu deinem Home Assistant passen, stehen vorn mit einem kleinen Hinweis – Kamera-Cockpit bei Kameras („📷 3“), Energie Pro bei einem PV- oder Netzsensor, Klang & Kino bei Mediaplayern, Auto Pro bei einer Wallbox oder einem Stellplatz, Wetter draußen bei einer Wetter-Entität, Haushalt Pro bei Müllabfuhr-Sensoren. Das prüft nur dein Browser; es wird nichts gesendet.
 
+**7 Tage alle Erweiterungen testen** (neu in 4.1): Mit einem Kundenkonto (Shop-Verbindung) steht oben auf der Seite **„7 Tage alle Erweiterungen kostenlos testen“** – auch wenn du schon etwas gekauft hast. **Test starten** installiert alle Pro-Erweiterungen und Module, die du noch nicht hast, für 7 Tage; was du gekauft hast, bleibt davon unberührt; Module laufen wie immer erst, wenn du sie unter **Module** freigegeben hast. Die Baukästen der Möbelwerkstatt gibt es im Test nur als Vorschau (bauen und ansehen, nicht speichern oder aufstellen), Möbel-Packs sind nicht dabei. Es braucht keine Zahlungsdaten, und es wird nichts abgebucht: Nach 7 Tagen verschwinden die Test-Erweiterungen von selbst, deine Einstellungen und alles im Plan bleiben. Während des Tests zeigt die Seite, wie viele Tage noch bleiben, und ein Abzeichen **Test** an jeder Erweiterung aus dem Test; zwei Tage vor dem Ende und nach dem Ende erscheint je einmal ein kurzer Hinweis. Den Test gibt es einmal pro Konto und pro Installation. Tippst du auf eine gesperrte Pro-Funktion, bietet NeonPlan den Test zuerst an. Die Karte erscheint mit der Antwort des Shops – sofort mit **Jetzt prüfen** neben deinem Schlüssel; ohne eingetragenen Schlüssel wird der Test nicht angezeigt (der Kasten *Kostenloses Kundenkonto* weist darauf hin).
+
 **Ohne Lizenzschlüssel** zeigt die Seite oben, was ein **kostenloses Kundenkonto** bringt (die Fun-Packs, die Gratis-Module und mit dem Newsletter vier Schnupper-Packs), mit einem Knopf zum Anlegen. Kaufen musst du dafür nichts.
 
 ### 7.3 Möbel-Packs
@@ -1365,6 +1476,31 @@ Module heute:
 | **Durchsagen** (ab NeonPlan 2.0.7) | Raum antippen, **📢 Durchsage**, „Essen ist fertig!“ antippen – und der Lautsprecher in dem Raum sagt es. Fertige Sätze (in ⚙ Einstellungen → Durchsagen: ✕ nimmt einen heraus, unten kommen eigene dazu, „Fertige Sätze zurückholen“ stellt die Vorgaben wieder her), eigener Text oder ins 🎙 Mikrofon gesprochen (braucht HTTPS und eine Sprach-Pipeline mit Spracherkennung, wie die Sprachsteuerung). Aus dem Zentral-Menü an **alle Räume**, an **eine Etage** oder nur dorthin, **wo gerade jemand ist** (Ortung, Präsenz- und Bewegungsmelder). Im Raumformular (Editor) hat jeder Raum eine **🌙 Ruhezeit** (etwa Kinderzimmer ab 20 Uhr bis 7 Uhr): Durchsagen an mehrere Räume lassen ihn dann aus, eine Durchsage nur an diesen Raum geht trotzdem raus. Dort stehen auch **eigene Sätze für den Raum**, die im Raum ganz oben erscheinen. Eigene Texte, die du zuletzt getippt hast, kommen als **↻** zum erneuten Senden. Welcher Lautsprecher spricht: der im Raumformular unter **📢 Durchsagen über** gewählte, sonst ein Lautsprecher, der im Plan im Raum steht – nur wenn dort keiner steht, einer aus dem Bereich des Raums (Fernseher und nicht erreichbare Geräte nie von selbst), sonst der Standard-Lautsprecher aus ⚙ Einstellungen. Ein **Außenbereich mit Home-Assistant-Bereich** (etwa die Terrasse) zählt seit 2.0.11 wie ein Raum: Der Lautsprecher dort bekommt Durchsagen und seinen 📢-Knopf. Pro Raum spricht ein Lautsprecher – stehen zwei im Raum, wählst du im Raumformular, welcher. Echos (Alexa Media Player oder seit 2.0.11 die Home-Assistant-Integration **Alexa Devices**) und Sprach-Satelliten wie der Home Assistant Voice PE machen eine echte Durchsage mit Gong; andere Lautsprecher sprechen über die Sprachausgabe (TTS) von Home Assistant, mit chime_tts auch mit Gong; Lautsprecher, die Durchsagen können (z. B. Sonos), machen die Musik dafür leiser und spielen danach weiter. Die Lautstärke bleibt, wie sie ist. Der Lautsprecher leuchtet im Plan kurz auf, und in der 3D-Ansicht zeigt **🔊** über ihm, wo es gerade spricht. Mit **📢 auch direkt im Raum zeigen** (⚙ Einstellungen → Durchsagen) leuchtet in der 3D-Ansicht der Etage über dem Lautsprecher jedes Raums ein 📢-Knopf – ein Tipp öffnet sofort die Sätze. **Aus Automationen** (ab NeonPlan 2.0.9): Die Aktion **NeonPlan 3D: Durchsage** (`neonplan3d.announce`) sagt eine Nachricht mit denselben Einstellungen – etwa wenn es klingelt –, auch wenn keine NeonPlan-Seite offen ist; ohne Raum an alle Räume, mit **Räume** an die genannten, mit **Etage** an eine Etage; mehrere Räume lassen die mit Ruhezeit aus. Mit **Auf NeonPlan-Bildschirmen** spricht jeder offene NeonPlan-Bildschirm die Nachricht selbst – mit Gong – und zeigt sie groß an; mit **Bildschirme** nur die mit diesen Bildschirmnamen. So wird auch ein altes Wand-Tablet zum Durchsage-Lautsprecher. Dafür braucht Home Assistant eine Sprach-Pipeline mit Sprachausgabe; Browser spielen Ton erst nach dem ersten Tippen auf die Seite – in Fully Kiosk unter Webinhalt-Einstellungen **Autoplay Audio** einschalten. Ein Wand-Tablet mit Fully Kiosk kann selbst Lautsprecher sein: den Media Player der Fully-Kiosk-Integration im Raumformular unter **📢 Durchsagen über** wählen | 3,90 €, im Supporter-Pass |
 | **Fenster-Wächter** | warnt, wenn ein Fenster bei Kälte (unter 12 °C draußen) länger als 20 Minuten offen steht oder die Heizung bei offenem Fenster läuft (10 Minuten): Der Raum pulst, die Warnleiste nennt Fenster und Zeit; „Welche Fenster sind zu lange offen?“ fliegt sie ab. Ruhe in der Nacht (ab Release 3): Legst du in Home Assistant einen Helfer (Schalter) `input_boolean.fensterwaechter_ruhe` an, warnt er nicht, solange der an ist – etwa per Automation nachts oder wenn die Rollläden unten sind | kostenlos |
 
+### 7.6 Möbelwerkstatt (Supporter-Beta)
+
+In der **Möbelwerkstatt** baust du Möbel selbst zusammen, statt ein fertiges aus der Möbelliste zu nehmen. Es gibt zwei Baukästen, beide Module (7.5): den **Treppen-Baukasten** und den **Küchen-Baukasten**. Die Baukästen gibt es nur mit dem Supporter-Pass; der Küchen-Baukasten ist noch eine Beta.
+
+**So baust du eine Treppe:**
+
+1. **Werkstatt öffnen:** **⚙ Einstellungen → Erweiterungen → Möbelwerkstatt: Treppen**, oder in der Möbelliste unter **Meine Möbel → Neue Treppe bauen**.
+2. **Anlegen:** Unter **Vorlage für neue Treppen** eine Form wählen – gerade, L- oder U-Form, mit Podest oder gewendelt, S-Form, Raumspartreppe oder **Spindeltreppe** – und **Neue Treppe anlegen**.
+3. **Einstellen:** Links steht die Treppe in 3D, zum Drehen und Zoomen; sie bleibt stehen, während du rechts änderst. Einstellbar sind Stufen, Breite und Auftritt (bei mehreren Läufen auch je Lauf), Wendungen, offene oder geschlossene Bauart, Unterseite, Wangen, Geländer links und rechts (Holz, Stäbe, Glas, Brüstung), Handlauf an der Wand und Farben. Eine Spindeltreppe hat stattdessen Durchmesser, Drehwinkel, Drehrichtung und Säule; ihr Geländer steht außen. Jede Änderung ist sofort gespeichert. Passt etwas nicht zusammen (zu steil, zu wenig Kopfhöhe, zu schmal), steht in einem Satz, warum – die Treppe bleibt dann, wie sie zuletzt gepasst hat.
+4. **In den Plan:** **In den Plan setzen**, oder in der Möbelliste unter **Meine Möbel** die Karte der Treppe antippen. Sie kommt in die Mitte des gewählten Raums auf der offenen Etage; die Höhe folgt dem Geschoss, und die Öffnung im Boden darüber entsteht von selbst.
+
+**Mehrmals einsetzen und ändern:** Eine Treppe aus der Werkstatt lässt sich mehrmals einsetzen. Eine Änderung in der Werkstatt gilt für alle Exemplare im Plan; jedes passt seine Höhe an sein Geschoss an. Für eine Abwandlung: **Als Kopie speichern**. Im Plan zeigt eine solche Treppe **In der Werkstatt öffnen**; verschieben und drehen geht wie bei jedem Möbel. Eine Treppe, die vor der Werkstatt eingefügt wurde, hat den Knopf **In die Möbelwerkstatt übernehmen**. **Aus der Werkstatt löschen** lässt eingesetzte Treppen im Plan stehen.
+
+**Gut zu wissen:** Die Werkstatt-Treppen gehören zum jeweiligen Plan. Kleine Spindeltreppen sind von Natur aus steil; unter etwa 1,6 m Durchmesser erscheint oft der Hinweis auf ein knappes Schrittmaß. Treppen aus der Werkstatt bleiben auf jedem Gerät sichtbar, auch dort, wo das Modul nicht installiert ist.
+
+**So baust du eine Küche (Beta):**
+
+1. **Werkstatt öffnen:** **⚙ Einstellungen → Erweiterungen → Möbelwerkstatt: Küche**. Eine Vorlage wählen – Zeile, L- oder U-Küche, mit oder ohne Insel – und **Neue Küche anlegen**. Der Baukasten macht daraus einen **Vorschlag** mit Spüle, Kochfeld, Geschirrspüler, Hoch- und Hängeschränken.
+2. **Schrank für Schrank:** Unter **Schränke** steht jede Küchenzeile von vorn, wie in der Wandansicht des Editors (Reiter Hauptzeile, Schenkel, Insel), mit den Breiten in cm. Einen Schrank antippen, dann Typ, Breite, Front, Frontfarbe und Griff ändern, ihn verschieben, verdoppeln oder löschen, oder links oder rechts davon einen neuen einsetzen. Rund 30 Schranktypen in üblichen Breiten von 15 bis 120 cm: Unterschränke, Auszüge, Schubkästen, Eckschränke, Spülen- und Kochfeldschrank, Herdumbau, Geschirrspüler, Waschmaschine, Regal, Blende; Hochschränke für Kühlschrank, Backofen und Vorrat; Hängeschränke mit Tür, Klappe oder Glas und drei Arten Dunstabzug. Freie Stellen lassen sich auffüllen oder mit einer Blende schließen. Passt etwas nicht, steht da, wie viele Zentimeter fehlen – die Küche bleibt dann, wie sie war.
+3. **Aussehen:** Fronten (glatt oder mit Rahmen), Griffe und Farben für Fronten, Korpus, Arbeitsplatte, Sockel und Griffe gelten für die ganze Küche; jeder Schrank kann eigene haben. Oben links in der Vorschau stellst du den Stil um, etwa auf **Wohnlich**, um die Farben zu sehen – in Neon zeigt NeonPlan Möbel in den Farben des Stils.
+4. **In den Plan:** den Raum wählen und **In den Plan setzen**. Die Küche stellt sich an die passende Wand, vor keine Tür; vor Fenstern lässt der Vorschlag die Hängeschränke weg, die Spüle steht gern darunter.
+5. **Kochfeld:** Unter **Gerät** den Herd verknüpfen, dann glühen die Kochzonen, solange er kocht.
+
+**Gut zu wissen:** Wie bei der Treppe gilt eine Änderung in der Werkstatt für alle Exemplare im Plan. Hinweise sagen, wenn etwas unpraktisch ist (Kochfeld in der Ecke, Hängeschrank über dem Kochfeld, Geschirrspüler weit von der Spüle, Gang an der Insel zu schmal). Eine Küche hat höchstens 400 Teile; sehr große Küchen werden zuerst vereinfacht.
+
 ## 8. Die Dashboard-Karte
 
 ![Karte im Dashboard](images/card-og-dim.jpg)
@@ -1386,7 +1522,11 @@ Die Karte `custom:neonplan3d-card` bringt die 3D-Ansicht in jedes Dashboard. Sie
 
 ### 8.1 Karten-Vorlagen
 
-Statt jede Karte auf jedem Tablet einzeln einzustellen, baust du sie einmal im Editor: **⚙ Einstellungen → 🖥 Karten-Vorlagen → + Neue Vorlage**. Gib ihr einen Namen (etwa „Küche Fire-Tablet“) und stell darunter alles ein, mit demselben Formular wie im Kartendialog von Home Assistant. **Duplizieren** macht eine Kopie als Ausgangspunkt für das nächste Tablet.
+Statt jede Karte auf jedem Tablet einzeln einzustellen, baust du sie einmal im Editor: **⚙ Einstellungen → Karten-Vorlagen**. Links stehen die Vorlagen, getrennt nach **Bildschirme** und **Handys**, jeweils mit **+ Neue Vorlage**. Gib der Vorlage einen Namen (etwa „Küche Fire-Tablet“) und stell sie in den Reitern **Allgemein**, **Ansicht**, **Anzeigen**, **Funktionen** und **Wandtablet (Kiosk)** ein – dieselben Optionen wie im Kartendialog von Home Assistant. **Duplizieren** macht eine Kopie als Ausgangspunkt für das nächste Gerät.
+
+Rechts steht die **Vorschau** auf dem gewählten Bildschirm (eine Handy-Vorlage auf einem Handy). Du kannst darin drehen, zoomen und Räume öffnen wie auf der Karte; geschaltet wird in der Vorschau nichts. Damit Formular und Vorschau Platz haben, klappen die Themen der Einstellungen hier weg – **Alle Einstellungen** oben holt sie zurück. Eine Vorlage **für ein Handy** hat die Optionen der Leiste, siehe [5.13](#513-am-handy-die-handy-ansicht-neu).
+
+![Karten-Vorlagen](images/card-templates.jpg)
 
 **Auf dem Tablet:** Karte hinzufügen, nach „NeonPlan“ suchen und ganz oben unter **Vorlage** die Vorlage wählen, fertig. Das Formular darunter fällt weg. Im YAML stehen nur zwei Zeilen:
 
@@ -1433,6 +1573,7 @@ accent: "#ff8a00"       # eigene Akzentfarbe (Linien im Neon-Look, Knöpfe, Pins
 markers: important      # none | room | important | all
 marker_size: normal     # small | normal | large
 marker_names: false     # true: Geräte mit eigenem Namen zeigen ihn unter dem Symbol
+view_only: false        # seit 4.0.3, true: nur ansehen – die Karte zeigt alles, schaltet aber nichts (gegen versehentliches Tippen am Wandtablet); das Raumfenster zeigt seine Bedienung gesperrt
 central: true           # der Stern mit dem Zentral-Menü (alle Lichter, Rollläden, Favoriten)
 buttons:                # eigene Knöpfe nur für diese Karte (ersetzen die aus dem Editor)
   - label: Rollos
@@ -1465,6 +1606,7 @@ roof: true              # false: Haus ganz ohne Dach zeigen
 roof_fade: true         # false: Dach bleibt beim Heranzoomen auf dem Haus
 plain: false            # true: nur Grundriss – Wände, Türen, Fenster und Treppen ohne Möbel
 start_view: { theta: 0.8, phi: 1.0, radius: 20 }   # eigene Startansicht dieser Karte; die Zeile steht im Editor unter Startansicht (weglassen = die des Plans)
+start_view_portrait: { theta: 2.4, phi: 1.0, radius: 24 }   # seit 4.0.2: zweite Startansicht für den hochkant gehaltenen Bildschirm; beim Drehen des Tablets geht die Hausansicht auf die passende (weglassen = start_view)
 idle_return: 0          # Sekunden ohne Berührung bis zur Startansicht
 night: "off"            # off | sun | "22:00-06:00"
 idle_orbit: false

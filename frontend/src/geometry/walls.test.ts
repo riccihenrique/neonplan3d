@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import type { Room, Vec2 } from "../model.ts";
 import { polygonArea, signedArea } from "../model.ts";
-import { edgeReach, freeWallRoomLeft, generateWalls, locateOnWalls, locateOpening, openingHost, placeWallPlate } from "./walls.ts";
+import { edgeReach, freeOpeningTurned, freeWallRoomLeft, generateWalls, locateOnWalls, locateOpening, openingHost, placeWallPlate } from "./walls.ts";
 
 const EXT = 0.24;
 const INT = 0.12;
@@ -261,6 +261,23 @@ test("an interior wall continuing an outer wall in line sits flush with it (#179
   near(inner.left + inner.right, INT);
 });
 
+test("the walls going on in line behind a flush one stand on the same side: no jump at the next junction (#1326)", () => {
+  // B (4..7 × 0..5) reaches out above A; below A lies C (0..4 × -3..0) and beside it D (4..7 × -3..0): the line x = 4
+  // runs on from the outer wall of B over A|B to C|D
+  const { walls } = generateWalls([rect("a", 0, 0, 4, 3), rect("b", 4, 0, 7, 5), rect("c", 0, -3, 4, 0), rect("d", 4, -3, 7, 0)], opts);
+  const onLine = walls.filter((w) => !w.exterior && Math.abs(w.a[0] - 4) < 1e-6 && Math.abs(w.b[0] - 4) < 1e-6);
+  assert.ok(onLine.length >= 1);
+  for (const w of onLine) {
+    // the face towards x > 4 (B and D) lies on the line everywhere, the body towards A and C
+    const east = w.b[1] > w.a[1] ? w.right : w.left;
+    const west = w.b[1] > w.a[1] ? w.left : w.right;
+    near(east, 0);
+    near(west, INT);
+  }
+  // the walls across the line (A|C, B|D) stay in the middle
+  for (const w of walls.filter((x) => !x.exterior && Math.abs(x.a[1] - x.b[1]) < 1e-6)) near(w.left, w.right);
+});
+
 test("rooms with a ceiling of their own: walls end at the taller room, a room without one keeps the floor height (#30)", () => {
   const room = (id: string, x0: number, x1: number, ceiling_height?: number) => ({ id, name: id, area_id: null, points: [[x0, 0], [x1, 0], [x1, 3], [x0, 3]] as [number, number][], floor_material: "wood", ceiling_height });
   const { walls } = generateWalls([room("wohnen", 0, 4, 2.5), room("flur", 4, 6, 2.6), room("garage", 6, 10)], { exterior: 0.24, interior: 0.12 }, []);
@@ -326,6 +343,23 @@ test("a free wall drawn as an outer wall knows its room side, whichever way it w
   // standing in the room, or out in the open: no outer side
   assert.equal(freeWallRoomLeft(wall([2, 0.5], [2, 2.5]), rooms), null);
   assert.equal(freeWallRoomLeft(wall([10, 0], [12, 0]), rooms), null);
+});
+
+test("a door in a free wall along the house's outside has its room side where the rooms are, as in 3D (#1225)", () => {
+  const rooms = [rect("hall", 0, 0, 4, 3)];
+  const free = [
+    { id: "w_left", a: [0, 0] as Vec2, b: [4, 0] as Vec2 },
+    { id: "w_right", a: [4, 0] as Vec2, b: [0, 0] as Vec2 },
+    { id: "w_inside", a: [2, 0.5] as Vec2, b: [2, 2.5] as Vec2 },
+  ];
+  // drawn so that the rooms lie on its left: the plan's side as drawn is the room side already
+  assert.equal(freeOpeningTurned({ wall: "w_left" }, rooms, free, 0.115), false);
+  // drawn the other way: the room side is the other one than drawn
+  assert.equal(freeOpeningTurned({ wall: "w_right" }, rooms, free, 0.115), true);
+  // rooms on both sides, a room's own edge, an unknown wall: as drawn
+  assert.equal(freeOpeningTurned({ wall: "w_inside" }, rooms, free, 0.115), false);
+  assert.equal(freeOpeningTurned({ wall: null }, rooms, free, 0.115), false);
+  assert.equal(freeOpeningTurned({ wall: "gone" }, rooms, free, 0.115), false);
 });
 
 test("a door on an inner wall piece left by an extra corner on a straight line reaches into the next piece", () => {

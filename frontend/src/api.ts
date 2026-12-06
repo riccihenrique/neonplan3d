@@ -3,6 +3,7 @@
 import type { Previews } from "./library-index.ts";
 import type { Building } from "./model.ts";
 import type { FurniturePack } from "./packs.ts";
+import type { Trial } from "./trial.ts";
 import type { HomeAssistant } from "./types.ts";
 
 /** The first floor plan, the one every installation had before there were several. */
@@ -324,6 +325,8 @@ export interface CatalogPack {
   installed: number | null;
   /** A module update was fetched and waits for the admin's approval (installed counts it already). */
   waits?: boolean;
+  /** It comes with the free trial (not bought): it ends with the trial. */
+  trial?: boolean;
 }
 
 /** A pack or Pro add-on in the shop the customer does not own yet. */
@@ -338,6 +341,9 @@ export interface ShopOffer {
   new: boolean;
   /** The Supporter Pass (its tile mentions NeonPlan Print); missing from older shops. */
   supporter_pass?: boolean;
+  /** Not sold on its own (a furniture workshop kit): it comes with the Supporter Pass at `pass_url`. */
+  pass_only?: boolean;
+  pass_url?: string | null;
 }
 
 /** The customer's loyalty code: a discount on further purchases. */
@@ -421,6 +427,8 @@ export interface LicenseStatus {
   newsletter?: { url: string } | null;
   /** Pack updates installed from the shop, newest last. */
   updates?: PackUpdate[];
+  /** The free trial of all extensions (4.1, see trial.ts); null without a key or from an older shop. */
+  trial?: Trial | null;
 }
 
 /** The shop's furniture previews (pictures and names of every pack's items, never the models): the library
@@ -446,6 +454,14 @@ export function refreshLicense(hass: HomeAssistant): Promise<LicenseStatus> {
   return hass.callWS<LicenseStatus>({ type: "neonplan3d/license/refresh" });
 }
 
+/**
+ * Start the free trial of all extensions: the integration asks the shop, then installs every pack the trial brings
+ * (this takes a while). Errors carry the shop's code: "trial_used", "trial_not_free", "trial_version".
+ */
+export function startTrial(hass: HomeAssistant): Promise<LicenseStatus> {
+  return hass.callWS<LicenseStatus>({ type: "neonplan3d/license/trial_start" });
+}
+
 /** A full backup file: the plan, the packs with their signatures and every stored picture. */
 export interface BackupFile {
   format: "neonplan3d-backup";
@@ -463,13 +479,42 @@ export function fetchBackup(hass: HomeAssistant): Promise<Pick<BackupFile, "form
   return hass.callWS({ type: "neonplan3d/backup/export" });
 }
 
-/** Replace plans and packs from a backup (pictures follow one by one); packs that fail their check are skipped. */
-export function restoreBackup(
+/** Home Assistant takes 4 MiB in one message; a restore larger than this goes in pieces (characters, with room to spare). */
+export const RESTORE_WHOLE_MAX = 2_500_000;
+
+/**
+ * Replace plans and packs from a backup (pictures follow one by one); packs that fail their check are skipped.
+ * A backup with many packs is larger than Home Assistant takes in one message – the connection dropped and the
+ * restore failed (#1213): then the plans go first, without packs, and every pack follows on its own through the
+ * ordinary import, which checks its signature and its installation as the restore does.
+ */
+export async function restoreBackup(
   hass: HomeAssistant,
   backup: Pick<BackupFile, "building" | "packs" | "main" | "plans">,
 ): Promise<{ revision: number; building: Building; packs: number; skipped: { id: string; reason: string }[] }> {
+  type Result = { revision: number; building: Building; packs: number; skipped: { id: string; reason: string }[] };
   const { building, packs = [], main, plans } = backup;
-  return hass.callWS({ type: "neonplan3d/backup/import", building, packs, ...(plans ? { plans, ...(main ? { main } : {}) } : {}) });
+  const rest = plans ? { plans, ...(main ? { main } : {}) } : {};
+  const whole = { type: "neonplan3d/backup/import", building, packs, ...rest };
+  if (!packs.length || JSON.stringify(whole).length <= RESTORE_WHOLE_MAX) return hass.callWS<Result>(whole);
+  const res = await hass.callWS<Result>({ ...whole, packs: [] });
+  const skipped = [...res.skipped];
+  let count = 0;
+  for (const pack of packs) {
+    const { source, signature } = pack as FurniturePack & { source?: unknown; signature?: unknown };
+    if (!source || !signature) {
+      skipped.push({ id: pack.id, reason: "unsigned" });
+      continue;
+    }
+    try {
+      await importPack(hass, JSON.stringify({ payload: source, signature }));
+      count++;
+    } catch (err) {
+      const e = (err ?? {}) as { code?: string | number; error?: { code?: string | number } };
+      skipped.push({ id: pack.id, reason: String(e.code ?? e.error?.code ?? "failed") });
+    }
+  }
+  return { ...res, packs: count, skipped };
 }
 
 /** Fetch a bought pack from the shop, signed for this installation (also updates it). */
